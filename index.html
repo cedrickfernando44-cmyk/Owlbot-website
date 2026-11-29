@@ -110,6 +110,22 @@
       border-color: var(--accent);
     }
 
+    .preview-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .preview-box img {
+      max-width: 100%;
+      max-height: 240px;
+      border-radius: 8px;
+      display: block;
+    }
+
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -260,7 +276,7 @@
         <div class="logo-badge">🦉</div>
         <div>
           <h1>OwlBot Quiz Generator</h1>
-          <p class="subtitle">Paste study notes, upload a photo of your lesson, or load a sample to generate a practice quiz.</p>
+          <p class="subtitle">Paste study notes, upload a clear photo of your lesson, or load a sample to generate a practice quiz.</p>
         </div>
       </div>
       <span class="pill">Browser Mode</span>
@@ -270,6 +286,10 @@
       id="lessonInput"
       placeholder="Example:&#10;Encapsulation - Bundling data and methods that operate on that data within a single unit.&#10;Polymorphism - The ability of different objects to respond to the same interface in different ways.&#10;Inheritance - A mechanism where a new class acquires properties from an existing class."
     ></textarea>
+
+    <div id="previewBox" class="preview-box">
+      <img id="previewImg" alt="Uploaded lesson preview" />
+    </div>
 
     <div class="toolbar">
       <button type="button" id="generateBtn" class="btn-primary">Generate Quiz</button>
@@ -301,6 +321,8 @@
     const quizContainer = document.getElementById("quizContainer");
     const submitBtn = document.getElementById("submitBtn");
     const scoreDisplay = document.getElementById("scoreDisplay");
+    const previewBox = document.getElementById("previewBox");
+    const previewImg = document.getElementById("previewImg");
 
     function shuffle(array) {
       const copy = [...array];
@@ -314,28 +336,49 @@
     imageInput.addEventListener("change", async function () {
       if (!this.files || !this.files.length) {
         fileNameEl.textContent = "No image selected";
+        previewBox.style.display = "none";
         return;
       }
 
       const file = this.files[0];
       fileNameEl.textContent = file.name;
-      statusEl.textContent = "Reading text from image...";
+
+      const objectUrl = URL.createObjectURL(file);
+      previewImg.src = objectUrl;
+      previewBox.style.display = "block";
+
+      if (typeof Tesseract === "undefined") {
+        statusEl.textContent = "OCR library did not load (check internet connection). You can type or paste notes directly.";
+        return;
+      }
+
+      statusEl.textContent = "Reading text from image... (first run may take a few seconds)";
 
       try {
-        const result = await Tesseract.recognize(file, "eng");
-        const extractedText = (result.data.text || "").trim();
+        const result = await Tesseract.recognize(file, "eng", {
+          logger: (m) => {
+            if (m.status === "recognizing text" && typeof m.progress === "number") {
+              const pct = Math.round(m.progress * 100);
+              statusEl.textContent = `Reading text from image... ${pct}%`;
+            }
+          }
+        });
 
-        if (extractedText) {
+        const extractedText = (result.data && result.data.text ? result.data.text : "").trim();
+
+        if (extractedText.length >= 10) {
           lessonInput.value = lessonInput.value.trim()
             ? `${lessonInput.value.trim()}\n\n${extractedText}`
             : extractedText;
-          statusEl.textContent = "Text extracted from image. Click Generate Quiz when ready.";
+          statusEl.textContent = "Text extracted! Review or edit above, then click Generate Quiz.";
         } else {
-          statusEl.textContent = "Could not detect clear text in the image. Try pasting your notes manually.";
+          statusEl.textContent = "Very little or no readable text found in the image. Try a clearer, well-lit photo or paste text manually.";
         }
       } catch (err) {
-        console.error(err);
-        statusEl.textContent = "Image OCR failed. You can still type or paste your lesson text.";
+        console.error("OCR error:", err);
+        statusEl.textContent = "Could not process this image in browser OCR. Try another photo or paste your notes directly.";
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
       }
     });
 
@@ -346,9 +389,10 @@
         .map((line) => line.replace(/^[\s•\-*]+/, "").trim())
         .filter((line) => line.length > 0);
 
+      // 1. Term - Definition format
       const pairs = [];
       for (const line of lines) {
-        const match = line.match(/^([^:-]{2,65})\s*(?::|-|–|—)\s*(.{10,})$/);
+        const match = line.match(/^([^:-]{2,65})\s*(?::|-|–|—)\s*(.{8,})$/);
         if (match) {
           pairs.push({
             term: match[1].trim(),
@@ -388,14 +432,15 @@
         return questions;
       }
 
+      // 2. Sentence fill-in-the-blank format
       const sentences = text
-        .split(/(?<=[.!?])\s+/)
+        .split(/(?<=[.!?])\s+|\r?\n+/)
         .map((s) => s.trim())
-        .filter((s) => s.split(/\s+/).length >= 5);
+        .filter((s) => s.split(/\s+/).length >= 4);
 
       const candidates = [];
       for (const sentence of sentences) {
-        const words = sentence.match(/\b[A-Za-z][A-Za-z0-9_-]{4,}\b/g) || [];
+        const words = sentence.match(/\b[A-Za-z][A-Za-z0-9_-]{3,}\b/g) || [];
         if (words.length > 0) {
           const target = words[Math.floor(Math.random() * words.length)];
           candidates.push({ sentence, target });
@@ -506,6 +551,8 @@
       submitBtn.style.display = "none";
       imageInput.value = "";
       fileNameEl.textContent = "No image selected";
+      previewBox.style.display = "none";
+      previewImg.src = "";
     });
 
     submitBtn.addEventListener("click", () => {
