@@ -1,364 +1,217 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OwlBot - AI Quiz Assistant</title>
-
-<style>
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-body {
-    font-family: Arial, sans-serif;
-    background: #f5f6fb;
-    color: #20243a;
-}
-
-header {
-    background: #25264b;
-    color: white;
-    padding: 20px;
-    text-align: center;
-}
-
-.logo {
-    font-size: 30px;
-    font-weight: bold;
-}
-
-header p {
-    margin-top: 8px;
-    color: #d6d6ed;
-}
-
-.container {
-    max-width: 650px;
-    margin: 35px auto;
-    padding: 20px;
-}
-
-.welcome {
-    text-align: center;
-    margin-bottom: 25px;
-}
-
-.welcome h1 {
-    font-size: 27px;
-    margin-bottom: 10px;
-}
-
-.welcome p {
-    color: #70758b;
-    line-height: 1.5;
-}
-
-.card {
-    background: white;
-    padding: 25px;
-    border-radius: 15px;
-    box-shadow: 0 4px 18px #0000000c;
-    margin-bottom: 20px;
-}
-
-label {
-    display: block;
-    font-weight: bold;
-    margin-bottom: 12px;
-}
-
-textarea {
-    width: 100%;
-    height: 170px;
-    padding: 15px;
-    border: 1px solid #d8dbea;
-    border-radius: 10px;
-    font-size: 15px;
-    resize: vertical;
-    outline: none;
-}
-
-textarea:focus {
-    border-color: #6565c9;
-}
-
-.upload {
-    border: 2px dashed #b9b9d8;
-    border-radius: 12px;
-    padding: 25px;
-    text-align: center;
-    margin-top: 15px;
-    cursor: pointer;
-    color: #666b85;
-}
-
-.upload input {
-    display: none;
-}
-
-.upload strong {
-    display: block;
-    color: #5555a8;
-    margin-bottom: 8px;
-}
-
-button {
-    width: 100%;
-    background: #5555ad;
-    color: white;
-    border: none;
-    border-radius: 10px;
-    padding: 16px;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
-    margin-top: 18px;
-}
-
-button:disabled {
-    opacity: 0.6;
-    cursor: wait;
-}
-
-button:hover {
-    background: #41418e;
-}
-
-#status {
-    text-align: center;
-    margin-top: 15px;
-    color: #5555ad;
-    line-height: 1.5;
-}
-
-#results {
-    display: none;
-}
-
-.question {
-    padding: 18px 0;
-    border-bottom: 1px solid #eee;
-}
-
-.question p {
-    font-weight: bold;
-    margin-bottom: 12px;
-}
-
-.option {
-    display: block;
-    background: #f5f5fb;
-    padding: 12px;
-    border-radius: 8px;
-    margin: 8px 0;
-    cursor: pointer;
-}
-
-.option input {
-    margin-right: 8px;
-}
-
-#submitQuiz {
-    background: #292950;
-}
-
-#score {
-    text-align: center;
-    font-size: 22px;
-    font-weight: bold;
-    margin-top: 20px;
-}
-
-footer {
-    text-align: center;
-    color: #888;
-    padding: 25px;
-    font-size: 13px;
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OwlBot - AI Study & Quiz Generator</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+    .container { max-width: 760px; margin: 0 auto; background: #1e293b; padding: 24px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+    h1 { margin-top: 0; color: #38bdf8; display: flex; align-items: center; gap: 10px; }
+    p.subtitle { color: #94a3b8; margin-bottom: 20px; }
+    textarea { width: 100%; height: 180px; padding: 14px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; font-size: 15px; resize: vertical; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
+    button { background: #38bdf8; color: #0f172a; border: none; padding: 12px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 15px; }
+    button:hover { background: #7dd3fc; }
+    button.secondary { background: #334155; color: #f8fafc; }
+    .file-label { background: #334155; padding: 10px 14px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+    #fileName { color: #94a3b8; font-size: 13px; }
+    .question-card { background: #0f172a; padding: 18px; border-radius: 12px; margin-top: 18px; border: 1px solid #334155; }
+    .question-title { font-weight: 600; margin-bottom: 12px; font-size: 16px; }
+    .option-label { display: block; padding: 10px 12px; margin: 6px 0; background: #1e293b; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+    .option-label:hover { border-color: #38bdf8; }
+    .explanation { margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 14px; display: none; }
+    .correct-box { background: rgba(34, 197, 94, 0.15); border-left: 4px solid #22c55e; color: #86efac; }
+    .wrong-box { background: rgba(239, 68, 68, 0.15); border-left: 4px solid #ef4444; color: #fca5a5; }
+    #score { margin-top: 20px; font-size: 18px; font-weight: 700; color: #38bdf8; }
+  </style>
 </head>
-
 <body>
+  <div class="container">
+    <h1>🦉 OwlBot Quiz Generator</h1>
+    <p class="subtitle">I-paste ang lesson mo (mas maganda kung may <b>Term - Definition</b> format o malilinaw na sentences) para awtomatikong makagawa ng multiple-choice quiz.</p>
 
-<header>
-    <div class="logo">🦉 OwlBot</div>
-    <p>Your Personal AI Quiz Assistant</p>
-</header>
+    <textarea id="lessonInput" placeholder="Halimbawa:&#10;Photosynthesis - Ang proseso kung saan ginagawang pagkain ng halaman ang sikat ng araw.&#10;Mitochondria - Ang powerhouse ng cell na gumagawa ng enerhiya.&#10;CPU - Ang utak ng computer na nagpoproseso ng mga utos."></textarea>
 
-<div class="container">
-
-    <div class="welcome">
-        <h1>Let's Study Smarter!</h1>
-        <p>Give OwlBot your study material and let it
-        prepare a quiz for you.</p>
+    <div class="controls">
+      <button id="generateBtn">Generate Quiz</button>
+      <button id="sampleBtn" class="secondary">Load Sample Lesson</button>
+      <label class="file-label">
+        Upload Image (Preview)
+        <input type="file" id="imageInput" accept="image/*" hidden />
+      </label>
+      <span id="fileName">No image selected</span>
     </div>
 
-    <div class="card">
+    <div id="quizContainer"></div>
+    <button id="submitBtn" style="display:none; margin-top: 20px;">Submit Answers</button>
+    <div id="score"></div>
+  </div>
 
-        <label for="lesson">Paste or type your study material</label>
+  <script>
+    let quizData = [];
 
-        <textarea id="lesson"
-        placeholder="Paste your lesson or study notes here..."></textarea>
+    const imageInput = document.getElementById("imageInput");
+    imageInput.addEventListener("change", function () {
+      document.getElementById("fileName").textContent =
+        this.files.length ? this.files[0].name : "No image selected";
+    });
 
-        <label class="upload">
-            <strong>📁 Upload a lesson image</strong>
-            Select a photo of your notes or textbook.
-            <input type="file" id="image"
-            accept="image/*">
-            <span id="fileName"></span>
-        </label>
+    function shuffle(array) {
+      return [...array].sort(() => Math.random() - 0.5);
+    }
 
-        <button id="generate">Generate Quiz ✨</button>
+    function generateQuestions(text) {
+      let questions = [];
+      let lines = text.split("\n").map(l => l.trim()).filter(l => l.length > 0);
+      let pairs = [];
 
-        <div id="status"></div>
+      // 1. Hanapin ang Term - Definition o Term : Definition format
+      lines.forEach(line => {
+        let match = line.match(/^(.+?)\s*[-–:]\s*(.+)$/);
+        if (match && match[1].length < 60 && match[2].length > 8) {
+          pairs.push({ term: match[1].trim(), def: match[2].trim() });
+        }
+      });
 
-    </div>
+      // Kung may sapat na term-definition pairs (at least 2)
+      if (pairs.length >= 2) {
+        pairs.forEach((item, idx) => {
+          let otherDefs = pairs.filter((_, i) => i !== idx).map(p => p.def);
+          let wrongChoices = shuffle(otherDefs).slice(0, 3);
+          while (wrongChoices.length < 3) {
+            wrongChoices.push("Hindi tumutugma sa konsepto ng " + item.term);
+          }
+          let allChoices = shuffle([item.def, ...wrongChoices]);
 
-    <div class="card" id="results">
-        <h2>Your Quiz</h2>
-        <div id="questions"></div>
-        <button id="submitQuiz">Submit Answers</button>
-        <div id="score"></div>
-    </div>
+          questions.push({
+            question: `Ano ang tamang kahulugan o paglalarawan ng "${item.term}"?`,
+            options: allChoices,
+            correctIndex: allChoices.indexOf(item.def),
+            explanation: `${item.term}: ${item.def}`
+          });
+        });
+        return questions;
+      }
 
-</div>
+      // 2. Fallback: Kumuha ng mahahalagang salita mula sa mga pangungusap (Fill-in-the-blank)
+      let sentences = text.split(/[.!?]+/).map(s => s.trim()).filter(s => s.split(" ").length >= 5);
+      let wordPool = [];
 
-<footer>
-    © 2026 OwlBot AI Quiz Generator
-</footer>
+      sentences.forEach(sentence => {
+        let words = sentence.match(/\b[A-Za-zÀ-ÿ]{5,}\b/g) || [];
+        if (words.length > 0) {
+          let target = words[Math.floor(Math.random() * words.length)];
+          wordPool.push({ sentence, target });
+        }
+      });
 
-<script>
+      wordPool.forEach((item, idx) => {
+        let otherWords = [...new Set(wordPool.filter((_, i) => i !== idx).map(w => w.target))];
+        let wrongChoices = shuffle(otherWords).slice(0, 3);
+        const fallbackWords = ["Proseso", "Sistema", "Estruktura", "Elemento"];
+        for (let fw of fallbackWords) {
+          if (wrongChoices.length < 3 && fw.toLowerCase() !== item.target.toLowerCase()) {
+            wrongChoices.push(fw);
+          }
+        }
+        let allChoices = shuffle([item.target, ...wrongChoices]);
+        let blankSentence = item.sentence.replace(new RegExp(`\\b${item.target}\\b`), "________");
 
-const imageInput = document.getElementById("image");
+        questions.push({
+          question: `Punan ang patlang: "${blankSentence}"`,
+          options: allChoices,
+          correctIndex: allChoices.indexOf(item.target),
+          explanation: `Buong pangungusap: "${item.sentence}"`
+        });
+      });
 
-imageInput.addEventListener("change", function() {
-    document.getElementById("fileName").textContent =
-        this.files.length ? this.files[0].name : "";
-});
+      return questions;
+    }
 
-let quizData = [];
+    function renderQuiz() {
+      const container = document.getElementById("quizContainer");
+      const submitBtn = document.getElementById("submitBtn");
+      const scoreEl = document.getElementById("score");
 
-document.getElementById("generate").addEventListener("click", async function() {
+      container.innerHTML = "";
+      scoreEl.textContent = "";
 
-    const lesson = document.getElementById("lesson").value.trim();
-    const image = imageInput.files[0];
-    const status = document.getElementById("status");
-
-    if (!lesson && !image) {
-        status.textContent = "Please provide study material first.";
+      if (quizData.length === 0) {
+        scoreEl.textContent = "Maglagay muna ng mas mahabang lesson o gumamit ng 'Term - Definition' format.";
+        submitBtn.style.display = "none";
         return;
+      }
+
+      quizData.forEach((q, index) => {
+        const card = document.createElement("div");
+        card.className = "question-card";
+
+        let optionsHTML = q.options.map((opt, optIdx) => `
+          <label class="option-label">
+            <input type="radio" name="question${index}" value="${optIdx}" />
+            ${String.fromCharCode(65 + optIdx)}. ${opt}
+          </label>
+        `).join("");
+
+        card.innerHTML = `
+          <div class="question-title">${index + 1}. ${q.question}</div>
+          ${optionsHTML}
+          <div class="explanation" id="exp${index}"></div>
+        `;
+        container.appendChild(card);
+      });
+
+      submitBtn.style.display = "inline-block";
     }
 
-    status.textContent = "OwlBot is preparing your quiz...";
-
-    this.disabled = true;
-
-    try {
-        const formData = new FormData();
-
-        formData.append("lesson", lesson);
-
-        if (image) {
-            formData.append("image", image);
-        }
-
-        const response = await fetch("/api/generate-quiz", {
-            method: "POST",
-            body: formData
-        });
-
-        if (!response.ok) {
-            throw new Error("Quiz generation service is not connected yet.");
-        }
-
-        const data = await response.json();
-
-        quizData = data.questions;
-
-        if (!Array.isArray(quizData) || quizData.length === 0) {
-            throw new Error("No questions were generated.");
-        }
-
-        displayQuiz();
-
-        status.textContent = "Your quiz is ready!";
-
-    } catch (error) {
-        status.textContent = error.message;
-    }
-
-    this.disabled = false;
-
-});
-
-function displayQuiz() {
-
-    const container = document.getElementById("questions");
-
-    container.innerHTML = "";
-
-    quizData.forEach((q, index) => {
-
-        const div = document.createElement("div");
-        div.className = "question";
-
-        const title = document.createElement("p");
-        title.textContent = (index + 1) + ". " + q.question;
-
-        div.appendChild(title);
-
-        q.options.forEach((option, i) => {
-
-            const label = document.createElement("label");
-            label.className = "option";
-
-            const input = document.createElement("input");
-            input.type = "radio";
-            input.name = "question" + index;
-            input.value = i;
-
-            label.appendChild(input);
-            label.appendChild(document.createTextNode(option));
-
-            div.appendChild(label);
-
-        });
-
-        container.appendChild(div);
-
+    document.getElementById("generateBtn").addEventListener("click", () => {
+      const text = document.getElementById("lessonInput").value;
+      quizData = generateQuestions(text);
+      renderQuiz();
     });
 
-    document.getElementById("score").textContent = "";
-    document.getElementById("results").style.display = "block";
-
-}
-
-document.getElementById("submitQuiz").addEventListener("click", function() {
-
-    let score = 0;
-
-    quizData.forEach((q, index) => {
-
-        const answer = document.querySelector(
-            'input[name="question' + index + '"]:checked'
-        );
-
-        if (answer && Number(answer.value) === q.answer) {
-            score++;
-        }
-
+    document.getElementById("sampleBtn").addEventListener("click", () => {
+      document.getElementById("lessonInput").value =
+`CPU - Ang pangunahing processor na nagpapatakbo ng mga kalkulasyon at utos sa computer.
+RAM - Pansamantalang memorya na nag-iimbak ng data habang bukas ang mga programa.
+HTML - Standard markup language na ginagamit sa paggawa ng estruktura ng webpage.
+CSS - Ginagamit para sa disenyo, kulay, at layout ng isang website.
+JavaScript - Programming language na nagbibigay ng interactivity sa webpage.`;
     });
 
-    document.getElementById("score").textContent =
-        "Your Score: " + score + " / " + quizData.length;
+    document.getElementById("submitBtn").addEventListener("click", () => {
+      let score = 0;
+      let unanswered = 0;
 
-});
+      quizData.forEach((q, index) => {
+        let answer = document.querySelector(`input[name="question${index}"]:checked`);
+        if (!answer) {
+          unanswered++;
+        } else if (Number(answer.value) === q.correctIndex) {
+          score++;
+        }
+      });
 
-</script>
+      if (unanswered > 0) {
+        document.getElementById("score").textContent = "Please answer all questions first! (" + unanswered + " remaining)";
+        return;
+      }
 
+      // Ipakita ang explanation sa bawat tanong
+      quizData.forEach((q, index) => {
+        let answer = document.querySelector(`input[name="question${index}"]:checked`);
+        let expEl = document.getElementById(`exp${index}`);
+        let isCorrect = Number(answer.value) === q.correctIndex;
+
+        expEl.style.display = "block";
+        expEl.className = "explanation " + (isCorrect ? "correct-box" : "wrong-box");
+        expEl.innerHTML = `<b>${isCorrect ? "Tama!" : "Mali."}</b> Tamang sagot: <b>${String.fromCharCode(65 + q.correctIndex)}. ${q.options[q.correctIndex]}</b><br>${q.explanation}`;
+      });
+
+      document.getElementById("score").textContent = "Your Score: " + score + " / " + quizData.length;
+    });
+  </script>
 </body>
 </html>
