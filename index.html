@@ -1,0 +1,364 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OwlBot - AI Quiz Assistant</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f6fb;
+    color: #20243a;
+}
+
+header {
+    background: #25264b;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+.logo {
+    font-size: 30px;
+    font-weight: bold;
+}
+
+header p {
+    margin-top: 8px;
+    color: #d6d6ed;
+}
+
+.container {
+    max-width: 650px;
+    margin: 35px auto;
+    padding: 20px;
+}
+
+.welcome {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.welcome h1 {
+    font-size: 27px;
+    margin-bottom: 10px;
+}
+
+.welcome p {
+    color: #70758b;
+    line-height: 1.5;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    box-shadow: 0 4px 18px #0000000c;
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+textarea {
+    width: 100%;
+    height: 170px;
+    padding: 15px;
+    border: 1px solid #d8dbea;
+    border-radius: 10px;
+    font-size: 15px;
+    resize: vertical;
+    outline: none;
+}
+
+textarea:focus {
+    border-color: #6565c9;
+}
+
+.upload {
+    border: 2px dashed #b9b9d8;
+    border-radius: 12px;
+    padding: 25px;
+    text-align: center;
+    margin-top: 15px;
+    cursor: pointer;
+    color: #666b85;
+}
+
+.upload input {
+    display: none;
+}
+
+.upload strong {
+    display: block;
+    color: #5555a8;
+    margin-bottom: 8px;
+}
+
+button {
+    width: 100%;
+    background: #5555ad;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 18px;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+button:hover {
+    background: #41418e;
+}
+
+#status {
+    text-align: center;
+    margin-top: 15px;
+    color: #5555ad;
+    line-height: 1.5;
+}
+
+#results {
+    display: none;
+}
+
+.question {
+    padding: 18px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.question p {
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.option {
+    display: block;
+    background: #f5f5fb;
+    padding: 12px;
+    border-radius: 8px;
+    margin: 8px 0;
+    cursor: pointer;
+}
+
+.option input {
+    margin-right: 8px;
+}
+
+#submitQuiz {
+    background: #292950;
+}
+
+#score {
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+    margin-top: 20px;
+}
+
+footer {
+    text-align: center;
+    color: #888;
+    padding: 25px;
+    font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">🦉 OwlBot</div>
+    <p>Your Personal AI Quiz Assistant</p>
+</header>
+
+<div class="container">
+
+    <div class="welcome">
+        <h1>Let's Study Smarter!</h1>
+        <p>Give OwlBot your study material and let it
+        prepare a quiz for you.</p>
+    </div>
+
+    <div class="card">
+
+        <label for="lesson">Paste or type your study material</label>
+
+        <textarea id="lesson"
+        placeholder="Paste your lesson or study notes here..."></textarea>
+
+        <label class="upload">
+            <strong>📁 Upload a lesson image</strong>
+            Select a photo of your notes or textbook.
+            <input type="file" id="image"
+            accept="image/*">
+            <span id="fileName"></span>
+        </label>
+
+        <button id="generate">Generate Quiz ✨</button>
+
+        <div id="status"></div>
+
+    </div>
+
+    <div class="card" id="results">
+        <h2>Your Quiz</h2>
+        <div id="questions"></div>
+        <button id="submitQuiz">Submit Answers</button>
+        <div id="score"></div>
+    </div>
+
+</div>
+
+<footer>
+    © 2026 OwlBot AI Quiz Generator
+</footer>
+
+<script>
+
+const imageInput = document.getElementById("image");
+
+imageInput.addEventListener("change", function() {
+    document.getElementById("fileName").textContent =
+        this.files.length ? this.files[0].name : "";
+});
+
+let quizData = [];
+
+document.getElementById("generate").addEventListener("click", async function() {
+
+    const lesson = document.getElementById("lesson").value.trim();
+    const image = imageInput.files[0];
+    const status = document.getElementById("status");
+
+    if (!lesson && !image) {
+        status.textContent = "Please provide study material first.";
+        return;
+    }
+
+    status.textContent = "OwlBot is preparing your quiz...";
+
+    this.disabled = true;
+
+    try {
+        const formData = new FormData();
+
+        formData.append("lesson", lesson);
+
+        if (image) {
+            formData.append("image", image);
+        }
+
+        const response = await fetch("/api/generate-quiz", {
+            method: "POST",
+            body: formData
+        });
+
+        if (!response.ok) {
+            throw new Error("Quiz generation service is not connected yet.");
+        }
+
+        const data = await response.json();
+
+        quizData = data.questions;
+
+        if (!Array.isArray(quizData) || quizData.length === 0) {
+            throw new Error("No questions were generated.");
+        }
+
+        displayQuiz();
+
+        status.textContent = "Your quiz is ready!";
+
+    } catch (error) {
+        status.textContent = error.message;
+    }
+
+    this.disabled = false;
+
+});
+
+function displayQuiz() {
+
+    const container = document.getElementById("questions");
+
+    container.innerHTML = "";
+
+    quizData.forEach((q, index) => {
+
+        const div = document.createElement("div");
+        div.className = "question";
+
+        const title = document.createElement("p");
+        title.textContent = (index + 1) + ". " + q.question;
+
+        div.appendChild(title);
+
+        q.options.forEach((option, i) => {
+
+            const label = document.createElement("label");
+            label.className = "option";
+
+            const input = document.createElement("input");
+            input.type = "radio";
+            input.name = "question" + index;
+            input.value = i;
+
+            label.appendChild(input);
+            label.appendChild(document.createTextNode(option));
+
+            div.appendChild(label);
+
+        });
+
+        container.appendChild(div);
+
+    });
+
+    document.getElementById("score").textContent = "";
+    document.getElementById("results").style.display = "block";
+
+}
+
+document.getElementById("submitQuiz").addEventListener("click", function() {
+
+    let score = 0;
+
+    quizData.forEach((q, index) => {
+
+        const answer = document.querySelector(
+            'input[name="question' + index + '"]:checked'
+        );
+
+        if (answer && Number(answer.value) === q.answer) {
+            score++;
+        }
+
+    });
+
+    document.getElementById("score").textContent =
+        "Your Score: " + score + " / " + quizData.length;
+
+});
+
+</script>
+
+</body>
+</html>
